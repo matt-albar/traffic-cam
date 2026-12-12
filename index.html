@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intersection Watch · traffic & pedestrian stats</title>
+<meta name="description" content="Traffic and pedestrian statistics from Intersection Watch, an AI traffic camera built by Matt Albar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="#">Intersection Watch<span>.</span></a>
+  <ul><li><a href="#traffic">Traffic</a></li><li><a href="#people">People</a></li><li><a href="#lights">Lights</a></li><li><a href="#incidents">Incidents</a></li><li><a href="#clips">Clips</a></li><li><a href="https://matt-albar.github.io/personal.html#intersection">← Matt's portfolio</a></li></ul>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">AI traffic camera · live stats</div>
+  <h1>What one intersection sees</h1>
+  <p class="lede">Intersection Watch is a desktop app I built that watches an intersection through a webcam. It counts every vehicle and person, reads the traffic lights, and saves a clip whenever a driver breaks the rules. This page shows everything it has recorded.</p>
+  <p class="range" id="range"></p>
+</div></header>
+
+<div class="wrap">
+  <div class="banner" id="sample-banner" hidden><b>Sample data.</b> These numbers are made up to show the layout. Real stats appear automatically once the first export is uploaded.</div>
+  <div class="tiles" id="tiles"></div>
+
+  <section id="traffic">
+    <div class="head"><h2>Traffic</h2><p>Every vehicle the camera saw drive into the intersection.</p></div>
+    <div class="row">
+      <div class="card"><h3>A typical day</h3><p class="sub">Average vehicles per hour, by time of day. Weekdays vs. weekends.</p><div class="legend" id="lg-day"></div><div id="c-day" class="chart"></div></div>
+      <div class="card"><h3>Every day recorded</h3><p class="sub">Total vehicles per day.</p><div id="c-daily" class="chart"></div></div>
+    </div>
+    <div class="row">
+      <div class="card wide"><h3>When is it busiest?</h3><p class="sub">Average vehicles per hour, by day of week and hour. Darker = busier.</p><div id="c-heat" class="chart"></div></div>
+    </div>
+    <div class="row">
+      <div class="card"><h3>Where they came from</h3><p class="sub">Vehicles by approach lane.</p><div id="c-appr" class="chart"></div></div>
+      <div class="card"><h3>What they were</h3><p class="sub">Vehicle type, as recognized by the AI.</p><div id="c-class" class="chart"></div></div>
+    </div>
+  </section>
+
+  <section id="people">
+    <div class="head"><h2>People on foot</h2><p>Everyone the camera saw walking, and how many crossed in the intersection.</p></div>
+    <div class="row">
+      <div class="card"><h3>Pedestrians by time of day</h3><p class="sub">Average people per hour.</p><div class="legend" id="lg-ped"></div><div id="c-ped" class="chart"></div></div>
+      <div class="card"><h3>Pedestrians per day</h3><p class="sub">Split by whether they crossed in the intersection.</p><div class="legend" id="lg-pedday"></div><div id="c-pedday" class="chart"></div></div>
+    </div>
+  </section>
+
+  <section id="lights">
+    <div class="head"><h2>Traffic lights</h2><p>Read by color from the camera feed.</p></div>
+    <div class="row">
+      <div class="card"><h3>How long each phase lasts</h3><p class="sub">Average seconds of green, yellow and red, per light.</p><div class="legend" id="lg-phase"></div><div id="c-phase" class="chart"></div></div>
+      <div class="card"><h3>What the light was when they entered</h3><p class="sub">Share of vehicles entering on green, yellow or red, by approach.</p><div class="legend" id="lg-enter"></div><div id="c-enter" class="chart"></div></div>
+    </div>
+  </section>
+
+  <section id="incidents">
+    <div class="head"><h2>Incidents</h2><p>Possible violations the app flagged. They're judged by software, so treat each one as "possible" until you watch the clip.</p></div>
+    <div class="row">
+      <div class="card"><h3>What gets flagged</h3><p class="sub">Incidents by type.</p><div id="c-type" class="chart"></div></div>
+      <div class="card"><h3>When it happens</h3><p class="sub">Incidents by hour of day, and per 1,000 vehicles in that hour.</p><div class="legend" id="lg-ihour"></div><div id="c-ihour" class="chart"></div></div>
+    </div>
+  </section>
+
+  <section id="clips">
+    <div class="head"><h2>The worst of the worst</h2><p>Hand-picked clips. Licence plates and faces are blurred.</p></div>
+    <div class="filters" id="clip-filters"></div>
+    <div class="clips" id="clip-grid"></div>
+  </section>
+
+  <footer>
+    <p>Built by <a href="https://matt-albar.github.io/">Matt Albar</a> with Python, YOLO11, ByteTrack, OpenCV and Claude Code. Vehicle counts and incidents come from automatic detection and can include mistakes.</p>
+  </footer>
+</div>
+<div class="tooltip" id="tt"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

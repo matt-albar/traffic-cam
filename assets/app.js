@@ -1,0 +1,214 @@
+/* Intersection Watch stats page.
+   Reads the app's "Export CSV" files from data/ (falls back to sample/ until they're uploaded)
+   and lists clips from the clips/ folder through GitHub's public API. */
+const REPO = "matt-albar/traffic-cam";
+const C = { ink: "#264653", teal: "#2a9d8f", gold: "#e9c46a", sand: "#f4a261", sienna: "#e76f51", muted: "#b9c1c8", grid: "#efece6", surface: "#ffffff" };
+const num = d3.format(","), pct = d3.format(".0%"), pct1 = d3.format(".1%");
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const hourLbl = h => h === 0 ? "12a" : h < 12 ? `${h}a` : h === 12 ? "12p" : `${h - 12}p`;
+const dateOf = s => s.slice(0, 10), hourOf = s => +s.slice(11, 13);
+const dowOf = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay();
+const niceDate = (s, f = "%b %d") => d3.timeFormat(f)(new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
+const lightColor = s => ({ green: C.teal, yellow: C.gold, red: C.sienna }[s] || C.muted);
+
+/* tooltip */
+const tt = document.getElementById("tt");
+const showTip = (e, h) => { tt.innerHTML = h; tt.style.opacity = 1; moveTip(e); };
+const moveTip = e => { const r = tt.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 14; if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14; tt.style.left = x + "px"; tt.style.top = y + "px"; };
+const hideTip = () => tt.style.opacity = 0;
+const hover = (sel, f) => sel.on("mouseenter", (e, d) => showTip(e, f(d))).on("mousemove", moveTip).on("mouseleave", hideTip);
+const legend = (id, items) => document.getElementById(id).innerHTML = items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
+
+function fresh(id, W, H) { const el = d3.select("#" + id); el.selectAll("*").remove(); return el.append("svg").attr("viewBox", `0 0 ${W} ${H}`); }
+function yAxis(svg, y, x0, x1, ticks, fmt) {
+  svg.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", x0).attr("x2", x1).attr("y1", y).attr("y2", y);
+  svg.append("g").selectAll("text").data(ticks).join("text").attr("x", x0 - 6).attr("y", d => y(d) + 4).attr("text-anchor", "end").text(fmt);
+}
+const barPath = (x, y, w, h, r = 3) => { r = Math.min(r, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+const hBarPath = (x, y, w, h, r = 3) => { r = Math.min(r, h / 2, w); return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`; };
+
+function hbars(id, data, { color = C.teal, fmt = num, labelW = 150, tip }) {
+  const W = 540, rh = 32, H = rh * data.length + 24, m = { l: labelW, r: 70 }, svg = fresh(id, W, H);
+  if (!data.length) { svg.append("text").attr("x", 10).attr("y", 20).text("Nothing recorded yet."); return; }
+  const x = d3.scaleLinear().domain([0, d3.max(data, d => d.v)]).nice().range([m.l, W - m.r]);
+  svg.append("g").attr("class", "grid").selectAll("line").data(x.ticks(4)).join("line").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", H - 22);
+  svg.append("g").selectAll("text").data(x.ticks(4)).join("text").attr("x", x).attr("y", H - 6).attr("text-anchor", "middle").text(fmt);
+  const g = svg.append("g").selectAll("g").data(data).join("g").attr("transform", (d, i) => `translate(0,${i * rh + 4})`);
+  hover(g.append("path").attr("d", d => hBarPath(x(0), 0, Math.max(1, x(d.v) - x(0)), rh - 10)).attr("fill", d => d.color || color), tip);
+  g.append("text").attr("x", m.l - 8).attr("y", (rh - 10) / 2 + 4).attr("text-anchor", "end").attr("class", "lbl").text(d => d.k);
+  g.append("text").attr("class", "halo").attr("x", d => x(d.v) + 6).attr("y", (rh - 10) / 2 + 4).text(d => d.note || fmt(d.v));
+}
+
+/* ---------- load ---------- */
+async function load(dir) {
+  const files = ["cars_through_intersection", "people_on_foot", "traffic_light_phases", "incidents"];
+  const out = await Promise.all(files.map(f => d3.csv(`${dir}/${f}.csv?v=${Date.now()}`)));
+  return { cars: out[0], people: out[1], phases: out[2], incidents: out[3] };
+}
+(async function main() {
+  let D, sample = false;
+  try { D = await load("data"); } catch (e) { D = await load("sample"); sample = true; }
+  document.getElementById("sample-banner").hidden = !sample;
+  render(D);
+  clips(D.incidents);
+})();
+
+function render({ cars, people, phases, incidents }) {
+  const days = [...new Set(cars.map(r => dateOf(r.time)))].sort();
+  const nDays = Math.max(1, days.length);
+  const dayType = {}; days.forEach(d => dayType[d] = [0, 6].includes(dowOf(d)) ? "we" : "wd");
+  const nWD = days.filter(d => dayType[d] === "wd").length, nWE = days.filter(d => dayType[d] === "we").length;
+  const inc = incidents.filter(r => r.status !== "deleted");
+  const red = inc.filter(r => /red light/i.test(r.type)).length;
+  const crossed = people.filter(r => r.crossed_in_intersection === "yes").length;
+  document.getElementById("range").textContent = days.length ? `${niceDate(days[0], "%b %d, %Y")} – ${niceDate(days[days.length - 1], "%b %d, %Y")} · ${nDays} day${nDays === 1 ? "" : "s"} of recording` : "";
+  const tiles = [[num(cars.length), "vehicles counted"], [num(Math.round(cars.length / nDays)), "vehicles per day"], [num(people.length), "people on foot"],
+    [people.length ? pct(crossed / people.length) : "–", "of walkers crossed in the intersection"], [num(inc.length), "incidents flagged", "warn"], [num(red), "possible red-light runners", "warn"]];
+  document.getElementById("tiles").innerHTML = tiles.map(([b, s, c]) => `<div class="tile ${c || ""}"><b>${b}</b><span>${s}</span></div>`).join("");
+
+  /* typical day */
+  { const cnt = { wd: Array(24).fill(0), we: Array(24).fill(0) };
+    cars.forEach(r => cnt[dayType[dateOf(r.time)]][hourOf(r.time)]++);
+    const series = [["wd", "Weekdays", C.teal, nWD], ["we", "Weekends", C.sienna, nWE]].filter(s => s[3] > 0)
+      .map(([k, n, c, nd]) => ({ k, n, c, v: cnt[k].map((v, h) => ({ h, v: v / nd })) }));
+    legend("lg-day", series.map(s => [s.c, `${s.n}`]));
+    const W = 540, H = 260, m = { t: 10, r: 12, b: 26, l: 40 }, svg = fresh("c-day", W, H);
+    const x = d3.scaleLinear().domain([0, 23]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, d3.max(series.flatMap(s => s.v), d => d.v) || 1]).nice().range([H - m.b, m.t]);
+    yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
+    svg.append("g").selectAll("text").data([0, 3, 6, 9, 12, 15, 18, 21]).join("text").attr("x", x).attr("y", H - 8).attr("text-anchor", "middle").text(hourLbl);
+    series.forEach(s => svg.append("path").attr("d", d3.line().x(d => x(d.h)).y(d => y(d.v)).curve(d3.curveMonotoneX)(s.v)).attr("fill", "none").attr("stroke", s.c).attr("stroke-width", 2.5));
+    const cross = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).attr("stroke", C.muted).style("opacity", 0);
+    const dots = svg.append("g").selectAll("circle").data(series).join("circle").attr("r", 5).attr("fill", s => s.c).attr("stroke", "#fff").attr("stroke-width", 2).style("opacity", 0);
+    svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).attr("fill", "transparent")
+      .on("mousemove", e => { const h = Math.max(0, Math.min(23, Math.round(x.invert(d3.pointer(e)[0]))));
+        cross.attr("x1", x(h)).attr("x2", x(h)).style("opacity", 1); dots.attr("cx", x(h)).attr("cy", s => y(s.v[h].v)).style("opacity", 1);
+        showTip(e, `<b>${hourLbl(h)}–${hourLbl((h + 1) % 24)}</b><br>` + series.map(s => `${s.n}: ${num(Math.round(s.v[h].v))} vehicles/hour`).join("<br>")); })
+      .on("mouseleave", () => { cross.style("opacity", 0); dots.style("opacity", 0); hideTip(); });
+    const peak = series[0] && series[0].v.reduce((a, b) => b.v > a.v ? b : a);
+    if (peak) svg.append("text").attr("class", "lbl halo").attr("x", x(peak.h)).attr("y", y(peak.v) - 9).attr("text-anchor", "middle").text(`Peak ${hourLbl(peak.h)}: ${num(Math.round(peak.v))}/hr`);
+  }
+  /* daily totals */
+  { const byDay = d3.rollups(cars, v => v.length, r => dateOf(r.time)).map(([k, v]) => ({ k, v })).sort((a, b) => d3.ascending(a.k, b.k));
+    const W = 540, H = 260, m = { t: 14, r: 8, b: 26, l: 46 }, svg = fresh("c-daily", W, H);
+    const x = d3.scaleBand().domain(byDay.map(d => d.k)).range([m.l, W - m.r]).padding(.2), y = d3.scaleLinear().domain([0, d3.max(byDay, d => d.v) || 1]).nice().range([H - m.b, m.t]);
+    yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
+    const every = Math.ceil(byDay.length / 8);
+    svg.append("g").selectAll("text").data(byDay.filter((d, i) => i % every === 0)).join("text").attr("x", d => x(d.k) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(d => niceDate(d.k));
+    hover(svg.append("g").selectAll("path").data(byDay).join("path").attr("d", d => barPath(x(d.k), y(d.v), x.bandwidth(), y(0) - y(d.v))).attr("fill", d => dayType[d.k] === "we" ? C.sienna : C.teal),
+      d => `<b>${niceDate(d.k, "%a, %b %d")}</b><br>${num(d.v)} vehicles`);
+  }
+  /* heatmap */
+  { const grid = d3.range(7).map(() => Array(24).fill(0)), nd = Array(7).fill(0);
+    days.forEach(d => nd[dowOf(d)]++); cars.forEach(r => grid[dowOf(r.time)][hourOf(r.time)]++);
+    const cells = []; grid.forEach((row, d) => row.forEach((v, h) => cells.push({ d, h, v: nd[d] ? v / nd[d] : null })));
+    const W = 1080, cw = (W - 60) / 24, ch = 26, H = ch * 7 + 26, svg = fresh("c-heat", W, H);
+    const col = d3.scaleSequential(d3.interpolateRgb("#eef7f5", C.ink)).domain([0, d3.max(cells, c => c.v) || 1]);
+    hover(svg.append("g").selectAll("rect").data(cells).join("rect").attr("x", c => 50 + c.h * cw).attr("y", c => c.d * ch).attr("width", cw - 2).attr("height", ch - 2).attr("rx", 3)
+      .attr("fill", c => c.v == null ? "#f6f5f2" : col(c.v)), c => c.v == null ? `${DOW[c.d]}: not recorded yet` : `<b>${DOW[c.d]} ${hourLbl(c.h)}–${hourLbl((c.h + 1) % 24)}</b><br>${num(Math.round(c.v))} vehicles/hour on average`);
+    svg.append("g").selectAll("text").data(DOW).join("text").attr("x", 42).attr("y", (d, i) => i * ch + ch / 2 + 4).attr("text-anchor", "end").attr("class", "lbl").text(d => d);
+    svg.append("g").selectAll("text").data(d3.range(0, 24, 2)).join("text").attr("x", h => 50 + h * cw + cw / 2).attr("y", H - 6).attr("text-anchor", "middle").text(hourLbl);
+  }
+  /* approach + class */
+  const tot = cars.length || 1;
+  hbars("c-appr", d3.rollups(cars, v => v.length, r => r.came_from || "Unknown").map(([k, v]) => ({ k, v, note: `${num(v)} · ${pct(v / tot)}` })).sort((a, b) => b.v - a.v),
+    { tip: d => `<b>${d.k}</b><br>${num(d.v)} vehicles (${pct(d.v / tot)})<br>${num(Math.round(d.v / nDays))} per day` });
+  hbars("c-class", d3.rollups(cars, v => v.length, r => r.vehicle_type || "unknown").map(([k, v]) => ({ k: k[0].toUpperCase() + k.slice(1), v, note: `${num(v)} · ${pct1(v / tot)}` })).sort((a, b) => b.v - a.v),
+    { tip: d => `<b>${d.k}</b><br>${num(d.v)} (${pct1(d.v / tot)})` });
+
+  /* pedestrians by hour */
+  { const ph = Array(24).fill(0); people.forEach(r => ph[hourOf(r.time)]++);
+    const pd = [...new Set(people.map(r => dateOf(r.time)))].length || 1;
+    const data = ph.map((v, h) => ({ h, v: v / pd }));
+    legend("lg-ped", [[C.teal, "People per hour"]]);
+    const W = 540, H = 240, m = { t: 10, r: 8, b: 26, l: 36 }, svg = fresh("c-ped", W, H);
+    const x = d3.scaleBand().domain(d3.range(24)).range([m.l, W - m.r]).padding(.18), y = d3.scaleLinear().domain([0, d3.max(data, d => d.v) || 1]).nice().range([H - m.b, m.t]);
+    yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
+    svg.append("g").selectAll("text").data([0, 3, 6, 9, 12, 15, 18, 21]).join("text").attr("x", h => x(h) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(hourLbl);
+    hover(svg.append("g").selectAll("path").data(data).join("path").attr("d", d => barPath(x(d.h), y(d.v), x.bandwidth(), y(0) - y(d.v), 2)).attr("fill", C.teal),
+      d => `<b>${hourLbl(d.h)}–${hourLbl((d.h + 1) % 24)}</b><br>${d.v.toFixed(1)} people per hour on average`);
+  }
+  /* pedestrians per day, stacked */
+  { const byDay = d3.rollups(people, v => ({ yes: v.filter(r => r.crossed_in_intersection === "yes").length, no: v.filter(r => r.crossed_in_intersection !== "yes").length }), r => dateOf(r.time))
+      .map(([k, v]) => ({ k, ...v })).sort((a, b) => d3.ascending(a.k, b.k));
+    legend("lg-pedday", [[C.teal, "Crossed in the intersection"], [C.muted, "Walked by"]]);
+    const W = 540, H = 240, m = { t: 10, r: 8, b: 26, l: 40 }, svg = fresh("c-pedday", W, H);
+    const x = d3.scaleBand().domain(byDay.map(d => d.k)).range([m.l, W - m.r]).padding(.2), y = d3.scaleLinear().domain([0, d3.max(byDay, d => d.yes + d.no) || 1]).nice().range([H - m.b, m.t]);
+    yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
+    const every = Math.ceil(byDay.length / 8);
+    svg.append("g").selectAll("text").data(byDay.filter((d, i) => i % every === 0)).join("text").attr("x", d => x(d.k) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(d => niceDate(d.k));
+    const tip = d => `<b>${niceDate(d.k, "%a, %b %d")}</b><br>${num(d.yes)} crossed · ${num(d.no)} walked by`;
+    hover(svg.append("g").selectAll("rect").data(byDay).join("rect").attr("x", d => x(d.k)).attr("y", d => y(d.yes)).attr("width", x.bandwidth()).attr("height", d => Math.max(0, y(0) - y(d.yes) - 1)).attr("fill", C.teal), tip);
+    hover(svg.append("g").selectAll("path").data(byDay).join("path").attr("d", d => barPath(x(d.k), y(d.yes + d.no), x.bandwidth(), Math.max(0, y(d.yes) - y(d.yes + d.no) - 1))).attr("fill", C.muted), tip);
+  }
+
+  /* light phase lengths */
+  { const lights = d3.rollups(phases.filter(r => +r.seconds > 0 && +r.seconds < 600), v => Object.fromEntries(["green", "yellow", "red"].map(c => [c, d3.mean(v.filter(r => r.color === c), r => +r.seconds)])), r => r.light)
+      .map(([k, v]) => ({ k, ...v }));
+    legend("lg-phase", [[C.teal, "Green"], [C.gold, "Yellow"], [C.sienna, "Red"]]);
+    const W = 540, H = 70 * Math.max(1, lights.length) + 30, m = { l: 120, r: 60 }, svg = fresh("c-phase", W, H);
+    const x = d3.scaleLinear().domain([0, d3.max(lights, l => Math.max(l.green || 0, l.red || 0)) || 1]).nice().range([m.l, W - m.r]);
+    svg.append("g").attr("class", "grid").selectAll("line").data(x.ticks(5)).join("line").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", H - 24);
+    svg.append("g").selectAll("text").data(x.ticks(5)).join("text").attr("x", x).attr("y", H - 8).attr("text-anchor", "middle").text(d => d + "s");
+    lights.forEach((l, i) => { const g = svg.append("g").attr("transform", `translate(0,${i * 70 + 6})`);
+      g.append("text").attr("x", m.l - 8).attr("y", 32).attr("text-anchor", "end").attr("class", "lbl").text(l.k);
+      ["green", "yellow", "red"].forEach((c, j) => { if (l[c] == null) return;
+        hover(g.append("path").attr("d", hBarPath(x(0), j * 19, x(l[c]) - x(0), 15)).attr("fill", lightColor(c)), () => `<b>${l.k}: ${c}</b><br>${l[c].toFixed(1)} seconds on average`);
+        g.append("text").attr("class", "halo").attr("x", x(l[c]) + 5).attr("y", j * 19 + 12).text(`${l[c].toFixed(0)}s`); }); });
+  }
+  /* light when entered, by approach (100% stacked) */
+  { const rows = d3.rollups(cars, v => { const n = v.length; return { n, green: v.filter(r => r.light_when_entered === "green").length / n, yellow: v.filter(r => r.light_when_entered === "yellow").length / n, red: v.filter(r => r.light_when_entered === "red").length / n }; }, r => r.came_from || "Unknown")
+      .map(([k, v]) => ({ k, ...v })).sort((a, b) => b.red - a.red);
+    legend("lg-enter", [[C.teal, "Green"], [C.gold, "Yellow"], [C.sienna, "Red"], [C.muted, "Light not read"]]);
+    const W = 540, rh = 40, H = rh * Math.max(1, rows.length) + 26, m = { l: 90, r: 70 }, svg = fresh("c-enter", W, H);
+    const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
+    svg.append("g").selectAll("text").data([0, .5, 1]).join("text").attr("x", x).attr("y", H - 6).attr("text-anchor", "middle").text(pct);
+    rows.forEach((r, i) => { const g = svg.append("g").attr("transform", `translate(0,${i * rh + 4})`); let acc = 0;
+      g.append("text").attr("x", m.l - 8).attr("y", 18).attr("text-anchor", "end").attr("class", "lbl").text(r.k);
+      [["green", r.green], ["yellow", r.yellow], ["red", r.red], ["not read", 1 - r.green - r.yellow - r.red]].forEach(([c, v]) => { if (v <= 0.0005) return;
+        hover(g.append("rect").attr("x", x(acc)).attr("y", 4).attr("width", Math.max(0, x(acc + v) - x(acc) - 2)).attr("height", 22).attr("fill", lightColor(c)), () => `<b>${r.k}</b><br>${pct1(v)} entered on ${c}<br>${num(Math.round(v * r.n))} of ${num(r.n)} vehicles`);
+        acc += v; });
+      g.append("text").attr("class", "lbl halo").attr("x", W - m.r + 6).attr("y", 20).text(`${pct1(r.red)} red`); });
+  }
+
+  /* incidents by type */
+  { const t = d3.rollups(inc, v => v.length, r => r.type).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v);
+    hbars("c-type", t, { color: C.sienna, labelW: 240, tip: d => `<b>${d.k}</b><br>${num(d.v)} flagged · ${(1000 * d.v / tot).toFixed(2)} per 1,000 vehicles` });
+  }
+  /* incidents by hour */
+  { const ih = Array(24).fill(0), ch = Array(24).fill(0); inc.forEach(r => ih[hourOf(r.time)]++); cars.forEach(r => ch[hourOf(r.time)]++);
+    const data = ih.map((v, h) => ({ h, v, rate: ch[h] ? 1000 * v / ch[h] : 0 }));
+    legend("lg-ihour", [[C.sienna, "Incidents (hover for the rate per 1,000 vehicles)"]]);
+    const W = 540, H = 240, m = { t: 10, r: 8, b: 26, l: 30 }, svg = fresh("c-ihour", W, H);
+    const x = d3.scaleBand().domain(d3.range(24)).range([m.l, W - m.r]).padding(.18), y = d3.scaleLinear().domain([0, d3.max(data, d => d.v) || 1]).nice().range([H - m.b, m.t]);
+    yAxis(svg, y, m.l, W - m.r, y.ticks(4).filter(Number.isInteger), num);
+    svg.append("g").selectAll("text").data([0, 3, 6, 9, 12, 15, 18, 21]).join("text").attr("x", h => x(h) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(hourLbl);
+    hover(svg.append("g").selectAll("path").data(data).join("path").attr("d", d => barPath(x(d.h), y(d.v), x.bandwidth(), y(0) - y(d.v), 2)).attr("fill", C.sienna),
+      d => `<b>${hourLbl(d.h)}–${hourLbl((d.h + 1) % 24)}</b><br>${d.v} incidents<br>${d.rate.toFixed(2)} per 1,000 vehicles that hour`);
+  }
+}
+
+/* ---------- clips ---------- */
+async function clips(incidents) {
+  const grid = document.getElementById("clip-grid"), filt = document.getElementById("clip-filters");
+  let files = [];
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/clips`);
+    if (r.ok) files = (await r.json()).filter(f => /\.(mp4|webm|mov)$/i.test(f.name));
+  } catch (e) { /* offline or rate-limited */ }
+  const stem = s => (s || "").split(/[\\/]/).pop().replace(/\.(mp4|webm|mov)$/i, "").replace(/_shareable$/i, "");
+  const byStem = Object.fromEntries(incidents.filter(r => r.clip).map(r => [stem(r.clip), r]));
+  const items = files.map(f => { const r = byStem[stem(f.name)];
+    return { src: `clips/${encodeURIComponent(f.name)}`, name: f.name, type: r ? r.type : "Flagged clip", time: r ? r.time : "", from: r ? r.came_from : "" }; })
+    .sort((a, b) => d3.descending(a.time, b.time));
+  if (!items.length) { grid.innerHTML = `<div class="empty">No clips uploaded yet. The worst ones will show up here.</div>`; return; }
+  const types = ["All", ...new Set(items.map(i => i.type))];
+  let cur = "All";
+  const draw = () => {
+    filt.innerHTML = types.map(t => `<button class="${t === cur ? "on" : ""}" data-t="${t}">${t}${t === "All" ? ` (${items.length})` : ` (${items.filter(i => i.type === t).length})`}</button>`).join("");
+    filt.querySelectorAll("button").forEach(b => b.onclick = () => { cur = b.dataset.t; draw(); });
+    grid.innerHTML = items.filter(i => cur === "All" || i.type === cur).map(i => `<div class="clip"><video controls preload="metadata" playsinline src="${i.src}"></video>
+      <div class="meta"><span class="type">${i.type}</span><h4>${i.time ? niceDate(i.time, "%a, %b %d, %Y") + " · " + (+i.time.slice(11, 13) % 12 || 12) + ":" + i.time.slice(14, 16) + (hourOf(i.time) < 12 ? " AM" : " PM") : i.name}</h4>
+      <p>${[i.from && `Came from: ${i.from}`].filter(Boolean).join(" · ")}</p></div></div>`).join("");
+  };
+  draw();
+}

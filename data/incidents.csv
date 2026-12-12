@@ -1,0 +1,88 @@
+time,type,came_from,status,why_flagged,your_note,clip
+2026-12-11 17:06:08,Ran a red light,Carnegie Blvd eastbound - straight,keep,,,2026-12-11_17-06-08_red_light_5.mp4
+2026-12-11 17:06:08,Ran a red light,Carnegie Blvd westbound - straight,keep,,,2026-12-11_17-06-08_red_light_6.mp4
+2026-12-11 18:10:28,Blocked the crosswalk,,keep,,,2026-12-11_18-10-28_block_crosswalk_7.mp4
+2026-12-11 18:12:30,Blocked the crosswalk,,keep,,,2026-12-11_18-12-30_block_crosswalk_8.mp4
+2026-12-11 18:13:08,Blocked the crosswalk,,keep,,,2026-12-11_18-13-08_block_crosswalk_9.mp4
+2026-12-11 18:25:05,Blocked the intersection,,keep,,,2026-12-11_18-25-05_block_box_10.mp4
+2026-12-11 18:26:23,Blocked the intersection,Carnegie Blvd westbound - straight,keep,,,2026-12-11_18-26-23_block_box_11.mp4
+2026-12-11 18:30:31,Blocked the intersection,,keep,,,2026-12-11_18-30-31_block_box_13.mp4
+2026-12-11 18:35:11,Blocked the intersection,,keep,,,2026-12-11_18-35-11_block_box_14.mp4
+2026-12-11 18:41:23,Blocked the intersection,,keep,,,2026-12-11_18-41-23_block_box_15.mp4
+2026-12-11 19:49:19,Blocked the crosswalk,Carnegie Blvd westbound - straight,keep,,,2026-12-11_19-49-19_block_crosswalk_44.mp4
+2026-12-11 20:29:06,Blocked the crosswalk,,keep,,,2026-12-11_20-29-06_block_crosswalk_51.mp4
+2026-12-11 20:34:08,Blocked the crosswalk,,keep,,,2026-12-11_20-34-08_block_crosswalk_57.mp4
+2026-12-11 20:34:46,Blocked the crosswalk,,keep,,,2026-12-11_20-34-46_block_crosswalk_58.mp4
+2026-12-11 20:36:06,Turned right on red without stopping,Carnegie Blvd westbound - straight,keep,,,2026-12-11_20-36-06_right_on_red_59.mp4
+2026-12-11 20:37:15,Ran a red light (the cars beside it stopped),Carnegie Blvd westbound - left turn,keep,,,2026-12-11_20-37-15_red_light_peers_61.mp4
+2026-12-11 21:23:33,Slow to go when traffic moved,Carnegie Blvd westbound - straight,keep,,,2026-12-11_21-23-33_red_light_74.mp4
+2026-12-11 22:58:01,Blocked the crosswalk,,keep,,,2026-12-11_22-58-01_block_crosswalk_84.mp4
+2026-12-12 00:21:52,Turned right on red without stopping,Carnegie Blvd westbound - straight,keep,,,2026-12-12_00-21-52_right_on_red_85.mp4
+2026-12-12 04:45:10,Blocked the crosswalk,,keep,,,2026-12-12_04-45-10_block_crosswalk_86.mp4
+2026-12-12 05:36:28,Blocked the crosswalk,,keep,,,2026-12-12_05-36-28_block_crosswalk_87.mp4
+2026-12-12 12:41:38,Blocked the crosswalk,Carnegie Blvd eastbound - straight,keep,,,2026-12-12_12-41-38_block_crosswalk_229.mp4
+2026-12-12 12:47:48,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_12-47-48_block_crosswalk_230.mp4
+2026-12-12 12:47:51,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_12-47-51_block_crosswalk_231.mp4
+2026-12-12 12:52:15,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_12-52-15_block_crosswalk_232.mp4
+2026-12-12 12:52:30,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_12-52-30_block_crosswalk_233.mp4
+2026-12-12 12:56:52,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_12-56-52_block_crosswalk_234.mp4
+2026-12-12 12:56:56,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_12-56-56_block_crosswalk_235.mp4
+2026-12-12 12:59:11,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_12-59-11_block_crosswalk_236.mp4
+2026-12-12 12:59:13,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_12-59-13_block_crosswalk_237.mp4
+2026-12-12 12:59:40,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_12-59-40_block_crosswalk_238.mp4
+2026-12-12 13:01:50,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_13-01-50_block_crosswalk_239.mp4
+2026-12-12 13:01:53,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_13-01-53_block_crosswalk_240.mp4
+2026-12-12 13:04:12,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_13-04-12_block_crosswalk_242.mp4
+2026-12-12 13:08:04,Blocked the crosswalk,Carnegie Blvd westbound - straight,keep,,,2026-12-12_13-08-04_block_crosswalk_243.mp4
+2026-12-12 13:41:15,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_13-41-15_block_crosswalk_244.mp4
+2026-12-12 13:41:17,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_13-41-17_block_crosswalk_245.mp4
+2026-12-12 13:45:57,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_13-45-57_block_crosswalk_246.mp4
+2026-12-12 13:46:15,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_13-46-15_block_crosswalk_247.mp4
+2026-12-12 13:48:16,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_13-48-16_block_crosswalk_248.mp4
+2026-12-12 13:48:30,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_13-48-30_block_crosswalk_249.mp4
+2026-12-12 13:48:31,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_13-48-31_block_crosswalk_250.mp4
+2026-12-12 13:48:44,Blocked the crosswalk,Carnegie Blvd eastbound - straight,keep,,,2026-12-12_13-48-44_block_crosswalk_251.mp4
+2026-12-12 13:50:11,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_13-50-11_block_crosswalk_252.mp4
+2026-12-12 14:09:38,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_14-09-38_block_crosswalk_253.mp4
+2026-12-12 14:09:39,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,
+2026-12-12 14:11:55,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_14-11-55_block_crosswalk_255.mp4
+2026-12-12 14:13:49,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_14-13-49_block_crosswalk_256.mp4
+2026-12-12 14:13:52,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,
+2026-12-12 14:16:15,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_14-16-15_block_crosswalk_258.mp4
+2026-12-12 14:16:33,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:16:34,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:18:50,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_14-18-50_block_crosswalk_261.mp4
+2026-12-12 14:18:53,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:18:56,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,
+2026-12-12 14:25:49,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_14-25-49_block_crosswalk_264.mp4
+2026-12-12 14:25:49,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:51:17,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_14-51-17_block_crosswalk_266.mp4
+2026-12-12 14:51:30,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:51:31,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:51:32,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:53:49,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_14-53-49_block_crosswalk_270.mp4
+2026-12-12 14:53:50,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:53:52,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:53:56,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:53:58,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:56:13,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_14-56-13_block_crosswalk_275.mp4
+2026-12-12 14:56:28,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:58:29,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_14-58-29_block_crosswalk_277.mp4
+2026-12-12 14:58:32,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 14:58:54,Blocked the crosswalk,Carnegie Blvd eastbound - straight,keep,,,
+2026-12-12 15:00:47,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,2026-12-12_15-00-47_block_crosswalk_280.mp4
+2026-12-12 15:00:51,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 15:00:53,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 15:02:52,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_15-02-52_block_crosswalk_283.mp4
+2026-12-12 15:03:09,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,
+2026-12-12 15:07:35,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_15-07-35_block_crosswalk_285.mp4
+2026-12-12 15:07:58,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 15:09:56,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_15-09-56_block_crosswalk_287.mp4
+2026-12-12 15:12:20,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_15-12-20_block_crosswalk_288.mp4
+2026-12-12 15:14:32,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_15-14-32_block_crosswalk_289.mp4
+2026-12-12 15:19:13,Blocked the crosswalk,Sharon Rd southbound - straight,keep,,,2026-12-12_15-19-13_block_crosswalk_290.mp4
+2026-12-12 15:19:24,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 15:19:32,Blocked the crosswalk,Carnegie Blvd westbound - left turn,keep,,,
+2026-12-12 15:34:43,Blocked the crosswalk,Carnegie Blvd westbound - straight,keep,,,2026-12-12_15-34-43_block_crosswalk_293.mp4
+2026-12-12 15:48:38,Blocked the crosswalk,Sharon Rd southbound - straight,review,,,2026-12-12_15-48-38_block_crosswalk_294.mp4
+2026-12-12 15:48:43,Blocked the crosswalk,Sharon Rd southbound - left turn,review,,,

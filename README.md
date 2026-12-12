@@ -8,7 +8,7 @@ Public stats page for [Intersection Watch](https://matt-albar.github.io/personal
 
 1. In the Intersection Watch app, export the data (**4. Traffic stats** tab → **Export to spreadsheet (CSV)...**). It makes a new folder in `Data\Exports`.
 2. On GitHub, open this repo, click the **data** folder, then **Add file → Upload files**.
-3. Drag in the four CSV files from that new export folder. Click **Commit changes**.
+3. Drag in the four CSV files from the **For the website** folder inside that new export folder (those have your private notes removed). Click **Commit changes**.
 4. Wait about a minute, then refresh the site.
 
 ## How to add a clip
@@ -22,7 +22,7 @@ To remove a clip, open it in the **clips** folder, click the **⋯** menu → **
 ## Before you upload
 
 - Only upload the blurred `_shareable` copies.
-- Clips have a title bar showing the **intersection name** from the app's Settings tab. If that's your street or intersection name, change it to something generic before making shareable copies.
+- Shareable copies and highlight reels show **Name on shared videos** (app's Settings tab) in their title bar instead of your real intersection name. Leave it empty to show no place at all.
 - Everything here is public. Incidents are flagged by software and can be wrong.
 
 ## Limits

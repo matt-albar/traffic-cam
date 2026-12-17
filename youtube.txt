@@ -1,0 +1,4 @@
+# Paste your YouTube playlist's link on the line below (replace the example), then Commit changes.
+# Get it on YouTube: open the playlist, click Share, Copy. Make sure the playlist is Public or Unlisted.
+# Every video you add to that playlist then shows on the stats site automatically.
+https://www.youtube.com/playlist?list=PASTE-YOUR-PLAYLIST-ID-HERE

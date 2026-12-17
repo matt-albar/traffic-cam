@@ -188,7 +188,21 @@ function render({ cars, people, phases, incidents }) {
 }
 
 /* ---------- clips ---------- */
+/* A YouTube playlist (link in youtube.txt): anything added to it shows here. */
+async function playlist() {
+  try {
+    const r = await fetch(`youtube.txt?v=${Date.now()}`);
+    if (!r.ok) return false;
+    const line = (await r.text()).split(/\r?\n/).map(s => s.trim()).find(s => s && !s.startsWith("#"));
+    const id = line && ((line.match(/[?&]list=([\w-]+)/) || [])[1] || (/^[\w-]{10,}$/.test(line) ? line : null));
+    if (!id || /PASTE/i.test(id)) return false;   // still the example line
+    document.getElementById("yt-playlist").innerHTML = `<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=${id}" title="Clips from the traffic camera" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
+    return true;
+  } catch (e) { return false; }
+}
+
 async function clips(incidents) {
+  const hasPlaylist = await playlist();
   const grid = document.getElementById("clip-grid"), filt = document.getElementById("clip-filters");
   let files = [];
   try {
@@ -200,7 +214,7 @@ async function clips(incidents) {
   const items = files.map(f => { const r = byStem[stem(f.name)];
     return { src: `clips/${encodeURIComponent(f.name)}`, name: f.name, type: r ? r.type : "Flagged clip", time: r ? r.time : "", from: r ? r.came_from : "" }; })
     .sort((a, b) => d3.descending(a.time, b.time));
-  if (!items.length) { grid.innerHTML = `<div class="empty">No clips uploaded yet. The worst ones will show up here.</div>`; return; }
+  if (!items.length) { grid.innerHTML = hasPlaylist ? "" : `<div class="empty">No clips uploaded yet. The worst ones will show up here.</div>`; return; }
   const types = ["All", ...new Set(items.map(i => i.type))];
   let cur = "All";
   const draw = () => {

@@ -11,17 +11,19 @@ Public stats page for [Intersection Watch](https://matt-albar.github.io/personal
 3. Drag in the four CSV files from the **For the website** folder inside that new export folder (those have your private notes removed). Click **Commit changes**.
 4. Wait about a minute, then refresh the site.
 
-## How to add a clip
+## How to add a clip (YouTube)
 
-1. In the app's **Clips** tab, click the clip and then **Show the file (to share it)**.
-2. On GitHub, open the **clips** folder → **Add file → Upload files** → drag the `.mp4` file in → **Commit changes**.
-3. The site picks it up automatically and labels it with the incident type and time.
+1. In the app's **Clips** tab, click the clip, then **Get ready for YouTube...**. It puts a copy in `Data\For YouTube` (cutting off the old title bar that older clips have) and opens a helper with a title and description to copy.
+2. Click **Open YouTube**, drag the video onto the upload page, paste the title and description. Trim it in YouTube Studio (Editor → Trim) if you like.
+3. Add the video to your playlist. Everything in that playlist shows on the site automatically.
 
-To remove a clip, open it in the **clips** folder, click the **⋯** menu → **Delete file** → **Commit changes**.
+**One-time setup:** on YouTube, make a playlist (Public or Unlisted), click **Share → Copy**, then on GitHub open **youtube.txt** → pencil icon → replace the example link with yours → **Commit changes**.
+
+You can still drop `.mp4` files (up to 25 MB) into the **clips** folder; they show under the playlist.
 
 ## Before you upload
 
-- Each clip's title bar shows **Name shown on clips** from the app's Settings tab, not your real intersection name. Clips saved before Dec 16, 2026 still show the real name, so only upload newer ones.
+- Clips no longer have a title bar. Clips saved before Dec 17, 2026 have one with the real intersection name; **Get ready for YouTube** cuts it off.
 - Everything here is public. Incidents are flagged by software and can be wrong.
 
 ## Limits

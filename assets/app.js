@@ -155,8 +155,8 @@ function render({ cars, people, phases, incidents }) {
         hover(g.append("path").attr("d", hBarPath(x(0), j * 17, x(l[c]) - x(0), 13)).attr("fill", lightColor(c)), () => `<b>${l.k}: ${c}</b><br>typically ${l[c].toFixed(1)} seconds`);
         g.append("text").attr("class", "halo").attr("x", x(l[c]) + 5).attr("y", j * 17 + 11).text(`${l[c].toFixed(0)}s`); }); });
   }
-  /* light when entered, by approach (100% stacked) */
-  { /* only cars that came after dark */ const rows = d3.rollups(cars.filter(r => r.light_when_entered), v => { const n = v.length; return { n, green: v.filter(r => r.light_when_entered === "green").length / n, yellow: v.filter(r => r.light_when_entered === "yellow").length / n, red: v.filter(r => r.light_when_entered === "red").length / n }; }, r => r.came_from || "Unknown")
+  /* light when entered, by approach (100% stacked) - card hidden until the readings are reliable */
+  if (document.getElementById("c-enter")) { /* only cars that came after dark */ const rows = d3.rollups(cars.filter(r => r.light_when_entered), v => { const n = v.length; return { n, green: v.filter(r => r.light_when_entered === "green").length / n, yellow: v.filter(r => r.light_when_entered === "yellow").length / n, red: v.filter(r => r.light_when_entered === "red").length / n }; }, r => r.came_from || "Unknown")
       .map(([k, v]) => ({ k, ...v })).filter(r => r.green + r.yellow + r.red > 0).sort((a, b) => b.red - a.red);
     legend("lg-enter", [[C.teal, "Green"], [C.gold, "Yellow"], [C.sienna, "Red"], [C.muted, "Light not read"]]);
     const W = 540, rh = 28, H = rh * Math.max(1, rows.length) + 26, m = { l: 170, r: 62 }, svg = fresh("c-enter", W, H);

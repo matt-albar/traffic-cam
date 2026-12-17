@@ -13,16 +13,15 @@ Public stats page for [Intersection Watch](https://matt-albar.github.io/personal
 
 ## How to add a clip
 
-1. In the app, open the clip and click **Make a shareable copy** (blurs licence plates and faces). It saves next to the original as `..._shareable.mp4`.
-2. On GitHub, open the **clips** folder → **Add file → Upload files** → drag the `_shareable.mp4` file in → **Commit changes**.
+1. In the app's **Clips** tab, click the clip and then **Show the file (to share it)**.
+2. On GitHub, open the **clips** folder → **Add file → Upload files** → drag the `.mp4` file in → **Commit changes**.
 3. The site picks it up automatically and labels it with the incident type and time.
 
 To remove a clip, open it in the **clips** folder, click the **⋯** menu → **Delete file** → **Commit changes**.
 
 ## Before you upload
 
-- Only upload the blurred `_shareable` copies.
-- Shareable copies and highlight reels show **Name on shared videos** (app's Settings tab) in their title bar instead of your real intersection name. Leave it empty to show no place at all.
+- Each clip's title bar shows **Name shown on clips** from the app's Settings tab, not your real intersection name. Clips saved before Dec 16, 2026 still show the real name, so only upload newer ones.
 - Everything here is public. Incidents are flagged by software and can be wrong.
 
 ## Limits

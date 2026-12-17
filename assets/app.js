@@ -58,7 +58,7 @@ function render({ cars, people, phases, incidents }) {
   const nDays = Math.max(1, days.length);
   const dayType = {}; days.forEach(d => dayType[d] = [0, 6].includes(dowOf(d)) ? "we" : "wd");
   const nWD = days.filter(d => dayType[d] === "wd").length, nWE = days.filter(d => dayType[d] === "we").length;
-  const inc = incidents.filter(r => r.status !== "deleted");
+  const inc = incidents.filter(r => r.status !== "deleted" && r.type !== "Saved by hand");
   const red = inc.filter(r => /red light/i.test(r.type)).length;
   const crossed = people.filter(r => r.crossed_in_intersection === "yes").length;
   document.getElementById("range").textContent = days.length ? `${niceDate(days[0], "%b %d, %Y")} – ${niceDate(days[days.length - 1], "%b %d, %Y")} · ${nDays} day${nDays === 1 ? "" : "s"} of recording` : "";
@@ -142,32 +142,32 @@ function render({ cars, people, phases, incidents }) {
   }
 
   /* light phase lengths */
-  { const lights = d3.rollups(phases.filter(r => +r.seconds > 0 && +r.seconds < 600), v => Object.fromEntries(["green", "yellow", "red"].map(c => [c, d3.mean(v.filter(r => r.color === c), r => +r.seconds)])), r => r.light)
-      .map(([k, v]) => ({ k, ...v }));
+  { const lights = d3.rollups(phases.filter(r => +r.seconds > 0 && +r.seconds < 600), v => ({ n: v.length, ...Object.fromEntries(["green", "yellow", "red"].map(c => [c, d3.median(v.filter(r => r.color === c), r => +r.seconds)])) }), r => r.light)
+      .map(([k, v]) => ({ k, ...v })).filter(l => l.n >= 30 && l.green != null && l.red != null);   // skip boxes that rarely saw a change
     legend("lg-phase", [[C.teal, "Green"], [C.gold, "Yellow"], [C.sienna, "Red"]]);
-    const W = 540, H = 70 * Math.max(1, lights.length) + 30, m = { l: 120, r: 60 }, svg = fresh("c-phase", W, H);
+    const W = 540, H = 62 * Math.max(1, lights.length) + 30, m = { l: 170, r: 44 }, svg = fresh("c-phase", W, H);
     const x = d3.scaleLinear().domain([0, d3.max(lights, l => Math.max(l.green || 0, l.red || 0)) || 1]).nice().range([m.l, W - m.r]);
     svg.append("g").attr("class", "grid").selectAll("line").data(x.ticks(5)).join("line").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", H - 24);
     svg.append("g").selectAll("text").data(x.ticks(5)).join("text").attr("x", x).attr("y", H - 8).attr("text-anchor", "middle").text(d => d + "s");
-    lights.forEach((l, i) => { const g = svg.append("g").attr("transform", `translate(0,${i * 70 + 6})`);
-      g.append("text").attr("x", m.l - 8).attr("y", 32).attr("text-anchor", "end").attr("class", "lbl").text(l.k);
+    lights.forEach((l, i) => { const g = svg.append("g").attr("transform", `translate(0,${i * 62 + 6})`);
+      g.append("text").attr("x", m.l - 8).attr("y", 28).attr("text-anchor", "end").attr("class", "lbl").text(l.k);
       ["green", "yellow", "red"].forEach((c, j) => { if (l[c] == null) return;
-        hover(g.append("path").attr("d", hBarPath(x(0), j * 19, x(l[c]) - x(0), 15)).attr("fill", lightColor(c)), () => `<b>${l.k}: ${c}</b><br>${l[c].toFixed(1)} seconds on average`);
-        g.append("text").attr("class", "halo").attr("x", x(l[c]) + 5).attr("y", j * 19 + 12).text(`${l[c].toFixed(0)}s`); }); });
+        hover(g.append("path").attr("d", hBarPath(x(0), j * 17, x(l[c]) - x(0), 13)).attr("fill", lightColor(c)), () => `<b>${l.k}: ${c}</b><br>typically ${l[c].toFixed(1)} seconds`);
+        g.append("text").attr("class", "halo").attr("x", x(l[c]) + 5).attr("y", j * 17 + 11).text(`${l[c].toFixed(0)}s`); }); });
   }
   /* light when entered, by approach (100% stacked) */
-  { const rows = d3.rollups(cars, v => { const n = v.length; return { n, green: v.filter(r => r.light_when_entered === "green").length / n, yellow: v.filter(r => r.light_when_entered === "yellow").length / n, red: v.filter(r => r.light_when_entered === "red").length / n }; }, r => r.came_from || "Unknown")
-      .map(([k, v]) => ({ k, ...v })).sort((a, b) => b.red - a.red);
+  { /* only cars that came after dark */ const rows = d3.rollups(cars.filter(r => r.light_when_entered), v => { const n = v.length; return { n, green: v.filter(r => r.light_when_entered === "green").length / n, yellow: v.filter(r => r.light_when_entered === "yellow").length / n, red: v.filter(r => r.light_when_entered === "red").length / n }; }, r => r.came_from || "Unknown")
+      .map(([k, v]) => ({ k, ...v })).filter(r => r.green + r.yellow + r.red > 0).sort((a, b) => b.red - a.red);
     legend("lg-enter", [[C.teal, "Green"], [C.gold, "Yellow"], [C.sienna, "Red"], [C.muted, "Light not read"]]);
-    const W = 540, rh = 40, H = rh * Math.max(1, rows.length) + 26, m = { l: 90, r: 70 }, svg = fresh("c-enter", W, H);
+    const W = 540, rh = 28, H = rh * Math.max(1, rows.length) + 26, m = { l: 170, r: 62 }, svg = fresh("c-enter", W, H);
     const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
     svg.append("g").selectAll("text").data([0, .5, 1]).join("text").attr("x", x).attr("y", H - 6).attr("text-anchor", "middle").text(pct);
     rows.forEach((r, i) => { const g = svg.append("g").attr("transform", `translate(0,${i * rh + 4})`); let acc = 0;
-      g.append("text").attr("x", m.l - 8).attr("y", 18).attr("text-anchor", "end").attr("class", "lbl").text(r.k);
+      g.append("text").attr("x", m.l - 8).attr("y", 15).attr("text-anchor", "end").attr("class", "lbl").text(r.k);
       [["green", r.green], ["yellow", r.yellow], ["red", r.red], ["not read", 1 - r.green - r.yellow - r.red]].forEach(([c, v]) => { if (v <= 0.0005) return;
-        hover(g.append("rect").attr("x", x(acc)).attr("y", 4).attr("width", Math.max(0, x(acc + v) - x(acc) - 2)).attr("height", 22).attr("fill", lightColor(c)), () => `<b>${r.k}</b><br>${pct1(v)} entered on ${c}<br>${num(Math.round(v * r.n))} of ${num(r.n)} vehicles`);
+        hover(g.append("rect").attr("x", x(acc)).attr("y", 4).attr("width", Math.max(0, x(acc + v) - x(acc) - 2)).attr("height", 15).attr("fill", lightColor(c)), () => `<b>${r.k}</b><br>${pct1(v)} entered on ${c}<br>${num(Math.round(v * r.n))} of ${num(r.n)} vehicles`);
         acc += v; });
-      g.append("text").attr("class", "lbl halo").attr("x", W - m.r + 6).attr("y", 20).text(`${pct1(r.red)} red`); });
+      g.append("text").attr("class", "lbl halo").attr("x", W - m.r + 6).attr("y", 15).text(`${pct1(r.red)} red`); });
   }
 
   /* incidents by type */

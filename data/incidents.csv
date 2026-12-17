@@ -136,33 +136,12 @@ time,type,came_from,status,why_flagged,your_note,clip
 2026-12-15 09:12:15,Turned right on red without stopping,Westbound - straight,keep,,,2026-12-15_09-12-15_right_on_red_359.mp4
 2026-12-15 10:23:41,Turned right on red without stopping,Westbound - straight,keep,,,2026-12-15_10-23-41_right_on_red_362.mp4
 2026-12-15 12:40:55,Blocked the crosswalk,Westbound - left turn,keep,,,2026-12-15_12-40-55_block_crosswalk_363.mp4
-2026-12-15 13:19:11,Blocked the crosswalk,Southbound - straight,review,,,2026-12-15_13-19-11_block_crosswalk_365.mp4
-2026-12-15 14:06:05,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_14-06-05_block_crosswalk_366.mp4
-2026-12-15 15:11:11,Blocked the crosswalk,Southbound - straight,review,,,2026-12-15_15-11-11_block_crosswalk_367.mp4
-2026-12-15 15:19:24,Blocked the crosswalk,Southbound - straight,review,,,2026-12-15_15-19-24_block_crosswalk_368.mp4
-2026-12-15 15:30:23,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_15-30-23_block_crosswalk_369.mp4
-2026-12-15 16:07:03,Blocked the crosswalk,Southbound - straight,review,,,2026-12-15_16-07-03_block_crosswalk_370.mp4
-2026-12-15 16:30:02,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_16-30-02_block_crosswalk_371.mp4
-2026-12-15 17:22:01,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_17-22-01_block_crosswalk_373.mp4
 2026-12-15 17:27:26,Blocked the crosswalk,Southbound - straight,keep,,,2026-12-15_17-27-26_block_crosswalk_374.mp4
 2026-12-15 17:27:48,Blocked the crosswalk,Westbound - left turn,keep,,,
-2026-12-15 17:31:38,Blocked the crosswalk,,review,,,2026-12-15_17-31-38_block_crosswalk_376.mp4
-2026-12-15 20:02:15,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_20-02-15_block_crosswalk_377.mp4
-2026-12-15 20:36:55,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_20-36-55_block_crosswalk_378.mp4
-2026-12-15 21:26:39,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_21-26-39_block_crosswalk_379.mp4
-2026-12-15 21:54:02,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_21-54-02_block_crosswalk_380.mp4
-2026-12-15 22:12:16,Blocked the crosswalk,Westbound - straight,review,,,2026-12-15_22-12-16_block_crosswalk_381.mp4
-2026-12-15 22:16:03,Ran a red light,Westbound - straight,review,,,2026-12-15_22-16-03_red_light_382.mp4
-2026-12-16 07:31:59,Ran a red light,Westbound - straight,review,,,2026-12-16_07-31-59_red_light_383.mp4
-2026-12-16 09:56:10,Blocked the crosswalk,Southbound - straight,review,,,2026-12-16_09-56-10_block_crosswalk_384.mp4
-2026-12-16 10:26:47,Blocked the crosswalk,Westbound - straight,review,,,2026-12-16_10-26-47_block_crosswalk_385.mp4
-2026-12-16 10:29:13,Blocked the crosswalk,,review,,,2026-12-16_10-29-13_block_crosswalk_386.mp4
-2026-12-16 11:30:39,Blocked the crosswalk,Southbound - straight,review,,,2026-12-16_11-30-39_block_crosswalk_387.mp4
-2026-12-16 11:30:39,Blocked the crosswalk,Southbound - straight,review,,,
-2026-12-16 12:17:37,Blocked the crosswalk,Southbound - straight,review,,,2026-12-16_12-17-37_block_crosswalk_389.mp4
-2026-12-16 12:32:19,Blocked the crosswalk,Westbound - straight,review,,,2026-12-16_12-32-19_block_crosswalk_390.mp4
-2026-12-16 12:33:51,Blocked the crosswalk,,review,,,2026-12-16_12-33-51_block_crosswalk_391.mp4
-2026-12-16 12:50:21,Blocked the crosswalk,Westbound - left turn,review,,,2026-12-16_12-50-21_block_crosswalk_392.mp4
-2026-12-16 12:52:11,Blocked the crosswalk,Southbound - straight,review,,,2026-12-16_12-52-11_block_crosswalk_393.mp4
-2026-12-16 12:52:12,Blocked the crosswalk,Southbound - straight,review,,,
-2026-12-16 12:52:13,Blocked the crosswalk,Southbound - straight,review,,,2026-12-16_12-52-13_block_crosswalk_395.mp4
+2026-12-15 22:16:03,Ran a red light,Westbound - straight,keep,,,2026-12-15_22-16-03_red_light_382.mp4
+2026-12-16 09:56:10,Blocked the crosswalk,Southbound - straight,keep,,,2026-12-16_09-56-10_block_crosswalk_384.mp4
+2026-12-16 10:26:47,Blocked the crosswalk,Westbound - straight,keep,,,2026-12-16_10-26-47_block_crosswalk_385.mp4
+2026-12-16 11:30:39,Blocked the crosswalk,Southbound - straight,keep,,,2026-12-16_11-30-39_block_crosswalk_387.mp4
+2026-12-16 11:30:39,Blocked the crosswalk,Southbound - straight,keep,,,
+2026-12-16 12:52:11,Blocked the crosswalk,Southbound - straight,keep,,,2026-12-16_12-52-11_block_crosswalk_393.mp4
+2026-12-16 12:52:12,Blocked the crosswalk,Southbound - straight,keep,,,

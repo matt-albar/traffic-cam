@@ -2,14 +2,17 @@
    Reads the app's "Export CSV" files from data/ (falls back to sample/ until they're uploaded)
    and lists clips from the clips/ folder through GitHub's public API. */
 const REPO = "matt-albar/traffic-cam";
-const C = { ink: "#264653", teal: "#2a9d8f", gold: "#e9c46a", sand: "#f4a261", sienna: "#e76f51", muted: "#b9c1c8", grid: "#efece6", surface: "#ffffff" };
+const cssVar = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+/* main = green series, alt = blue series; the three light colors stay true to real traffic lights */
+const C = { main: cssVar("--s1"), alt: cssVar("--s2"), green: cssVar("--light-green"), yellow: cssVar("--light-yellow"), red: cssVar("--light-red"), muted: cssVar("--muted"), surface: cssVar("--surface"),
+  heatLo: cssVar("--heat-lo"), heatHi: cssVar("--heat-hi"), heatNone: cssVar("--heat-none") };
 const num = d3.format(","), pct = d3.format(".0%"), pct1 = d3.format(".1%");
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const hourLbl = h => h === 0 ? "12a" : h < 12 ? `${h}a` : h === 12 ? "12p" : `${h - 12}p`;
 const dateOf = s => s.slice(0, 10), hourOf = s => +s.slice(11, 13);
 const dowOf = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay();
 const niceDate = (s, f = "%b %d") => d3.timeFormat(f)(new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
-const lightColor = s => ({ green: C.teal, yellow: C.gold, red: C.sienna }[s] || C.muted);
+const lightColor = s => ({ green: C.green, yellow: C.yellow, red: C.red }[s] || C.muted);
 
 /* tooltip */
 const tt = document.getElementById("tt");
@@ -35,7 +38,7 @@ function yAxis(svg, y, x0, x1, ticks, fmt) {
 const barPath = (x, y, w, h, r = 3) => { r = Math.min(r, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
 const hBarPath = (x, y, w, h, r = 3) => { r = Math.min(r, h / 2, w); return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`; };
 
-function hbars(id, data, { color = C.teal, fmt = num, labelW = 150, tip }) {
+function hbars(id, data, { color = C.main, fmt = num, labelW = 150, tip }) {
   // phones: the label sits above its bar, so the bar gets the whole width
   const up = phone(), top = up ? 20 : 0, bar = 22, W = chartW(id, 540), rh = up ? 52 : 32, H = rh * data.length + 24, m = { l: up ? 2 : labelW, r: up ? 96 : 70 }, svg = fresh(id, W, H);
   if (!data.length) { svg.append("text").attr("x", 10).attr("y", 20).text("Nothing recorded yet."); return; }
@@ -80,7 +83,7 @@ function render({ cars, people, phases, incidents }) {
   /* typical day */
   { const cnt = { wd: Array(24).fill(0), we: Array(24).fill(0) };
     cars.forEach(r => cnt[dayType[dateOf(r.time)]][hourOf(r.time)]++);
-    const series = [["wd", "Weekdays", C.teal, nWD], ["we", "Weekends", C.sienna, nWE]].filter(s => s[3] > 0)
+    const series = [["wd", "Weekdays", C.main, nWD], ["we", "Weekends", C.alt, nWE]].filter(s => s[3] > 0)
       .map(([k, n, c, nd]) => ({ k, n, c, v: cnt[k].map((v, h) => ({ h, v: v / nd })) }));
     legend("lg-day", series.map(s => [s.c, `${s.n}`]));
     const W = chartW("c-day", 540), H = 260, m = { t: 10, r: 12, b: 26, l: 40 }, svg = fresh("c-day", W, H);
@@ -89,7 +92,7 @@ function render({ cars, people, phases, incidents }) {
     svg.append("g").selectAll("text").data([0, 3, 6, 9, 12, 15, 18, 21]).join("text").attr("x", x).attr("y", H - 8).attr("text-anchor", "middle").text(hourLbl);
     series.forEach(s => svg.append("path").attr("d", d3.line().x(d => x(d.h)).y(d => y(d.v)).curve(d3.curveMonotoneX)(s.v)).attr("fill", "none").attr("stroke", s.c).attr("stroke-width", 2.5));
     const cross = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).attr("stroke", C.muted).style("opacity", 0);
-    const dots = svg.append("g").selectAll("circle").data(series).join("circle").attr("r", 5).attr("fill", s => s.c).attr("stroke", "#fff").attr("stroke-width", 2).style("opacity", 0);
+    const dots = svg.append("g").selectAll("circle").data(series).join("circle").attr("r", 5).attr("fill", s => s.c).attr("stroke", C.surface).attr("stroke-width", 2).style("opacity", 0);
     svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).attr("fill", "transparent")
       .on("mousemove", e => { const h = Math.max(0, Math.min(23, Math.round(x.invert(d3.pointer(e)[0]))));
         cross.attr("x1", x(h)).attr("x2", x(h)).style("opacity", 1); dots.attr("cx", x(h)).attr("cy", s => y(s.v[h].v)).style("opacity", 1);
@@ -106,7 +109,7 @@ function render({ cars, people, phases, incidents }) {
     yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
     const every = dayEvery(byDay.length);
     svg.append("g").selectAll("text").data(byDay.filter((d, i) => i % every === 0)).join("text").attr("x", d => x(d.k) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(d => niceDate(d.k));
-    hover(svg.append("g").selectAll("path").data(byDay).join("path").attr("d", d => barPath(x(d.k), y(d.v), x.bandwidth(), y(0) - y(d.v))).attr("fill", d => dayType[d.k] === "we" ? C.sienna : C.teal),
+    hover(svg.append("g").selectAll("path").data(byDay).join("path").attr("d", d => barPath(x(d.k), y(d.v), x.bandwidth(), y(0) - y(d.v))).attr("fill", d => dayType[d.k] === "we" ? C.alt : C.main),
       d => `<b>${niceDate(d.k, "%a, %b %d")}</b><br>${num(d.v)} vehicles`);
   }
   /* heatmap */
@@ -117,9 +120,10 @@ function render({ cars, people, phases, incidents }) {
     const tall = phone(), W = chartW("c-heat", 1080, 900), x0 = tall ? 36 : 50, y0 = tall ? 22 : 0;
     const cw = tall ? (W - x0) / 7 : (W - x0 - 10) / 24, ch = tall ? 23 : 26, H = tall ? y0 + ch * 24 : ch * 7 + 26, svg = fresh("c-heat", W, H);
     const cx = c => x0 + (tall ? c.d : c.h) * cw, cy = c => y0 + (tall ? c.h : c.d) * ch;
-    const col = d3.scaleSequential(d3.interpolateRgb("#eef7f5", C.ink)).domain([0, d3.max(cells, c => c.v) || 1]);
+    const col = d3.scaleSequential(d3.interpolateRgb(C.heatLo, C.heatHi)).domain([0, d3.max(cells, c => c.v) || 1]);
+    if (document.documentElement.dataset.theme === "dark") d3.select("#heat-key").text("Brighter");
     hover(svg.append("g").selectAll("rect").data(cells).join("rect").attr("x", cx).attr("y", cy).attr("width", cw - 2).attr("height", ch - 2).attr("rx", 3)
-      .attr("fill", c => c.v == null ? "#f6f5f2" : col(c.v)), c => c.v == null ? `${DOW[c.d]}: not recorded yet` : `<b>${DOW[c.d]} ${hourLbl(c.h)}–${hourLbl((c.h + 1) % 24)}</b><br>${num(Math.round(c.v))} vehicles/hour on average`);
+      .attr("fill", c => c.v == null ? C.heatNone : col(c.v)), c => c.v == null ? `${DOW[c.d]}: not recorded yet` : `<b>${DOW[c.d]} ${hourLbl(c.h)}–${hourLbl((c.h + 1) % 24)}</b><br>${num(Math.round(c.v))} vehicles/hour on average`);
     const days7 = svg.append("g").selectAll("text").data(DOW).join("text").attr("class", "lbl").text(d => d);
     const hrs = svg.append("g").selectAll("text").data(d3.range(0, 24, tall || W > 600 ? 2 : 3)).join("text").text(hourLbl);
     if (tall) { days7.attr("x", (d, i) => x0 + i * cw + cw / 2).attr("y", 13).attr("text-anchor", "middle"); hrs.attr("x", x0 - 8).attr("y", h => y0 + h * ch + ch / 2 + 3).attr("text-anchor", "end"); }
@@ -136,32 +140,32 @@ function render({ cars, people, phases, incidents }) {
   { const ph = Array(24).fill(0); people.forEach(r => ph[hourOf(r.time)]++);
     const pd = [...new Set(people.map(r => dateOf(r.time)))].length || 1;
     const data = ph.map((v, h) => ({ h, v: v / pd }));
-    legend("lg-ped", [[C.teal, "People per hour"]]);
+    legend("lg-ped", [[C.main, "People per hour"]]);
     const W = chartW("c-ped", 540), H = 240, m = { t: 10, r: 8, b: 26, l: 36 }, svg = fresh("c-ped", W, H);
     const x = d3.scaleBand().domain(d3.range(24)).range([m.l, W - m.r]).padding(.18), y = d3.scaleLinear().domain([0, d3.max(data, d => d.v) || 1]).nice().range([H - m.b, m.t]);
     yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
     svg.append("g").selectAll("text").data([0, 3, 6, 9, 12, 15, 18, 21]).join("text").attr("x", h => x(h) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(hourLbl);
-    hover(svg.append("g").selectAll("path").data(data).join("path").attr("d", d => barPath(x(d.h), y(d.v), x.bandwidth(), y(0) - y(d.v), 2)).attr("fill", C.teal),
+    hover(svg.append("g").selectAll("path").data(data).join("path").attr("d", d => barPath(x(d.h), y(d.v), x.bandwidth(), y(0) - y(d.v), 2)).attr("fill", C.main),
       d => `<b>${hourLbl(d.h)}–${hourLbl((d.h + 1) % 24)}</b><br>${d.v.toFixed(1)} people per hour on average`);
   }
   /* pedestrians per day, stacked */
   { const byDay = d3.rollups(people, v => ({ yes: v.filter(r => r.crossed_in_intersection === "yes").length, no: v.filter(r => r.crossed_in_intersection !== "yes").length }), r => dateOf(r.time))
       .map(([k, v]) => ({ k, ...v })).sort((a, b) => d3.ascending(a.k, b.k));
-    legend("lg-pedday", [[C.teal, "Crossed in the intersection"], [C.muted, "Walked by"]]);
+    legend("lg-pedday", [[C.main, "Crossed in the intersection"], [C.muted, "Walked by"]]);
     const W = chartW("c-pedday", 540), H = 240, m = { t: 10, r: 8, b: 26, l: 40 }, svg = fresh("c-pedday", W, H);
     const x = d3.scaleBand().domain(byDay.map(d => d.k)).range([m.l, W - m.r]).padding(.2), y = d3.scaleLinear().domain([0, d3.max(byDay, d => d.yes + d.no) || 1]).nice().range([H - m.b, m.t]);
     yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
     const every = dayEvery(byDay.length);
     svg.append("g").selectAll("text").data(byDay.filter((d, i) => i % every === 0)).join("text").attr("x", d => x(d.k) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(d => niceDate(d.k));
     const tip = d => `<b>${niceDate(d.k, "%a, %b %d")}</b><br>${num(d.yes)} crossed · ${num(d.no)} walked by`;
-    hover(svg.append("g").selectAll("rect").data(byDay).join("rect").attr("x", d => x(d.k)).attr("y", d => y(d.yes)).attr("width", x.bandwidth()).attr("height", d => Math.max(0, y(0) - y(d.yes) - 1)).attr("fill", C.teal), tip);
+    hover(svg.append("g").selectAll("rect").data(byDay).join("rect").attr("x", d => x(d.k)).attr("y", d => y(d.yes)).attr("width", x.bandwidth()).attr("height", d => Math.max(0, y(0) - y(d.yes) - 1)).attr("fill", C.main), tip);
     hover(svg.append("g").selectAll("path").data(byDay).join("path").attr("d", d => barPath(x(d.k), y(d.yes + d.no), x.bandwidth(), Math.max(0, y(d.yes) - y(d.yes + d.no) - 1))).attr("fill", C.muted), tip);
   }
 
   /* light phase lengths */
   { const lights = d3.rollups(phases.filter(r => +r.seconds > 0 && +r.seconds < 600), v => ({ n: v.length, ...Object.fromEntries(["green", "yellow", "red"].map(c => [c, d3.median(v.filter(r => r.color === c), r => +r.seconds)])) }), r => r.light)
       .map(([k, v]) => ({ k, ...v })).filter(l => l.n >= 30 && l.green != null && l.red != null);   // skip boxes that rarely saw a change
-    legend("lg-phase", [[C.teal, "Green"], [C.gold, "Yellow"], [C.sienna, "Red"]]);
+    legend("lg-phase", [[C.green, "Green"], [C.yellow, "Yellow"], [C.red, "Red"]]);
     const up = phone(), top = up ? 20 : 0, gh = 62 + top, W = chartW("c-phase", 540), H = gh * Math.max(1, lights.length) + 30, m = { l: up ? 2 : 170, r: 44 }, svg = fresh("c-phase", W, H);
     const x = d3.scaleLinear().domain([0, d3.max(lights, l => Math.max(l.green || 0, l.red || 0)) || 1]).nice().range([m.l, W - m.r]);
     svg.append("g").attr("class", "grid").selectAll("line").data(x.ticks(5)).join("line").attr("x1", x).attr("x2", x).attr("y1", 0).attr("y2", H - 24);
@@ -175,7 +179,7 @@ function render({ cars, people, phases, incidents }) {
   /* light when entered, by approach (100% stacked) - card hidden until the readings are reliable */
   if (document.getElementById("c-enter")) { /* only cars that came after dark */ const rows = d3.rollups(cars.filter(r => r.light_when_entered), v => { const n = v.length; return { n, green: v.filter(r => r.light_when_entered === "green").length / n, yellow: v.filter(r => r.light_when_entered === "yellow").length / n, red: v.filter(r => r.light_when_entered === "red").length / n }; }, r => r.came_from || "Unknown")
       .map(([k, v]) => ({ k, ...v })).filter(r => r.green + r.yellow + r.red > 0).sort((a, b) => b.red - a.red);
-    legend("lg-enter", [[C.teal, "Green"], [C.gold, "Yellow"], [C.sienna, "Red"], [C.muted, "Light not read"]]);
+    legend("lg-enter", [[C.green, "Green"], [C.yellow, "Yellow"], [C.red, "Red"], [C.muted, "Light not read"]]);
     const up = phone(), top = up ? 16 : 0, W = chartW("c-enter", 540), rh = 28 + top, H = rh * Math.max(1, rows.length) + 26, m = { l: up ? 2 : 170, r: 62 }, svg = fresh("c-enter", W, H);
     const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
     svg.append("g").selectAll("text").data([0, .5, 1]).join("text").attr("x", x).attr("y", H - 6).attr("text-anchor", "middle").text(pct);
@@ -189,17 +193,17 @@ function render({ cars, people, phases, incidents }) {
 
   /* incidents by type */
   { const t = d3.rollups(inc, v => v.length, r => r.type).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v);
-    hbars("c-type", t, { color: C.sienna, labelW: 240, tip: d => `<b>${d.k}</b><br>${num(d.v)} flagged · ${(1000 * d.v / tot).toFixed(2)} per 1,000 vehicles` });
+    hbars("c-type", t, { color: C.alt, labelW: 240, tip: d => `<b>${d.k}</b><br>${num(d.v)} flagged · ${(1000 * d.v / tot).toFixed(2)} per 1,000 vehicles` });
   }
   /* incidents by hour */
   { const ih = Array(24).fill(0), ch = Array(24).fill(0); inc.forEach(r => ih[hourOf(r.time)]++); cars.forEach(r => ch[hourOf(r.time)]++);
     const data = ih.map((v, h) => ({ h, v, rate: ch[h] ? 1000 * v / ch[h] : 0 }));
-    legend("lg-ihour", [[C.sienna, "Incidents (hover or tap for the rate per 1,000 vehicles)"]]);
+    legend("lg-ihour", [[C.alt, "Incidents (hover or tap for the rate per 1,000 vehicles)"]]);
     const W = chartW("c-ihour", 540), H = 240, m = { t: 10, r: 8, b: 26, l: 30 }, svg = fresh("c-ihour", W, H);
     const x = d3.scaleBand().domain(d3.range(24)).range([m.l, W - m.r]).padding(.18), y = d3.scaleLinear().domain([0, d3.max(data, d => d.v) || 1]).nice().range([H - m.b, m.t]);
     yAxis(svg, y, m.l, W - m.r, y.ticks(4).filter(Number.isInteger), num);
     svg.append("g").selectAll("text").data([0, 3, 6, 9, 12, 15, 18, 21]).join("text").attr("x", h => x(h) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(hourLbl);
-    hover(svg.append("g").selectAll("path").data(data).join("path").attr("d", d => barPath(x(d.h), y(d.v), x.bandwidth(), y(0) - y(d.v), 2)).attr("fill", C.sienna),
+    hover(svg.append("g").selectAll("path").data(data).join("path").attr("d", d => barPath(x(d.h), y(d.v), x.bandwidth(), y(0) - y(d.v), 2)).attr("fill", C.alt),
       d => `<b>${hourLbl(d.h)}–${hourLbl((d.h + 1) % 24)}</b><br>${d.v} incidents<br>${d.rate.toFixed(2)} per 1,000 vehicles that hour`);
   }
 }

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Intersection Watch · traffic & pedestrian stats</title>
 <meta name="description" content="Traffic and pedestrian statistics from Intersection Watch, an AI traffic camera built by Matt Albar.">
+<script>(function () { var t = localStorage.getItem("theme"); document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
@@ -34,7 +35,7 @@
       <div class="card"><h3>Every day recorded</h3><p class="sub">Total vehicles per day.</p><div id="c-daily" class="chart"></div></div>
     </div>
     <div class="row">
-      <div class="card wide"><h3>When is it busiest?</h3><p class="sub">Average vehicles per hour, by day of week and hour. Darker = busier.</p><div id="c-heat" class="chart"></div></div>
+      <div class="card wide"><h3>When is it busiest?</h3><p class="sub">Average vehicles per hour, by day of week and hour. <span id="heat-key">Darker</span> = busier.</p><div id="c-heat" class="chart"></div></div>
     </div>
     <div class="row">
       <div class="card"><h3>Where they came from</h3><p class="sub">Vehicles by approach lane.</p><div id="c-appr" class="chart"></div></div>

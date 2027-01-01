@@ -48,6 +48,28 @@ function hbars(id, data, { color = C.teal, fmt = num, labelW = 150, tip }) {
   g.append("text").attr("class", "halo").attr("x", d => x(d.v) + 6).attr("y", top + bar / 2 + 4).text(d => d.note || fmt(d.v));
 }
 
+/* ---------- when was the camera recording? ----------
+   Averages divide by the time really recorded, not by whole days: the camera was off for parts of some.
+   The data has no on/off record, so a long stretch without a single vehicle counts as "off": over 15 minutes
+   between 6am and 11pm, over 90 minutes at night (when quiet stretches of half an hour are normal).
+   Returns { "2026-12-11 17": share of that hour recorded, ... }. */
+const clock = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16), +s.slice(17, 19));
+function recorded(cars, from) {
+  const H = 3600e3, t = cars.map(r => clock(r.time)).sort((a, b) => a - b), cov = {};
+  const add = (a, b) => { a = Math.max(a, from || 0);
+    while (a < b) { const end = Math.min(b, (Math.floor(a / H) + 1) * H), k = new Date(a).toISOString().slice(0, 13).replace("T", " "); cov[k] = (cov[k] || 0) + (end - a) / H; a = end; } };
+  let start = t[0];
+  for (let i = 1; i < t.length; i++) {
+    const h = new Date(t[i - 1]).getUTCHours(), limit = h >= 6 && h < 23 ? 15 : 90;
+    if (t[i] - t[i - 1] > limit * 60e3) { add(start, t[i - 1]); start = t[i]; }
+  }
+  if (t.length) add(start, t[t.length - 1]);
+  return cov;
+}
+/* hours recorded, added up by any grouping of the "date hour" keys */
+const hoursBy = (cov, f) => d3.rollup(Object.entries(cov), v => d3.sum(v, d => d[1]), d => f(d[0]));
+const perHour = (n, hours) => hours >= .25 ? n / hours : null;     // too little recorded to say
+
 /* ---------- load ---------- */
 async function load(dir) {
   const files = ["cars_through_intersection", "people_on_foot", "traffic_light_phases", "incidents"];
@@ -68,36 +90,38 @@ function render({ cars, people, phases, incidents }) {
   const days = [...new Set(cars.map(r => dateOf(r.time)))].sort();
   const nDays = Math.max(1, days.length);
   const dayType = {}; days.forEach(d => dayType[d] = [0, 6].includes(dowOf(d)) ? "we" : "wd");
-  const nWD = days.filter(d => dayType[d] === "wd").length, nWE = days.filter(d => dayType[d] === "we").length;
+  const cov = recorded(cars), hoursRec = d3.sum(Object.values(cov)), dayHours = hoursBy(cov, dateOf);
+  const hourHours = hoursBy(cov, hourOf), hourCars = d3.rollup(cars, v => v.length, r => hourOf(r.time));
+  const perDay = d3.sum(d3.range(24), h => perHour(hourCars.get(h) || 0, hourHours.get(h) || 0) || 0);   // a typical full day
   const inc = incidents.filter(r => r.status !== "deleted" && r.type !== "Saved by hand");
   const red = inc.filter(r => /red light/i.test(r.type)).length;
   const crossed = people.filter(r => r.crossed_in_intersection === "yes").length;
-  document.getElementById("range").textContent = days.length ? `${niceDate(days[0], "%b %d, %Y")} – ${niceDate(days[days.length - 1], "%b %d, %Y")} · ${nDays} day${nDays === 1 ? "" : "s"} of recording` : "";
-  const tiles = [[num(cars.length), "vehicles counted"], [num(Math.round(cars.length / nDays)), "vehicles per day"], [num(people.length), "people on foot"],
+  document.getElementById("range").textContent = days.length ? `${niceDate(days[0], "%b %d, %Y")} – ${niceDate(days[days.length - 1], "%b %d, %Y")} · ${num(Math.round(hoursRec))} hours recorded over ${nDays} day${nDays === 1 ? "" : "s"}` : "";
+  const tiles = [[num(cars.length), "vehicles counted"], [num(Math.round(perDay)), "vehicles on a typical day"], [num(people.length), "people on foot"],
     [people.length ? pct(crossed / people.length) : "–", "of walkers crossed in the intersection"], [num(inc.length), "incidents flagged", "warn"], [num(red), "possible red-light runners", "warn"]];
   document.getElementById("tiles").innerHTML = tiles.map(([b, s, c]) => `<div class="tile ${c || ""}"><b>${b}</b><span>${s}</span></div>`).join("");
 
   /* typical day */
   { const cnt = { wd: Array(24).fill(0), we: Array(24).fill(0) };
     cars.forEach(r => cnt[dayType[dateOf(r.time)]][hourOf(r.time)]++);
-    const series = [["wd", "Weekdays", C.teal, nWD], ["we", "Weekends", C.sienna, nWE]].filter(s => s[3] > 0)
-      .map(([k, n, c, nd]) => ({ k, n, c, v: cnt[k].map((v, h) => ({ h, v: v / nd })) }));
+    const series = [["wd", "Weekdays", C.teal], ["we", "Weekends", C.sienna]].filter(s => days.some(d => dayType[d] === s[0]))
+      .map(([k, n, c]) => { const hrs = hoursBy(cov, t => dayType[dateOf(t)] === k ? hourOf(t) : -1); return { k, n, c, v: cnt[k].map((v, h) => ({ h, v: perHour(v, hrs.get(h) || 0) })) }; });
     legend("lg-day", series.map(s => [s.c, `${s.n}`]));
     const W = chartW("c-day", 540), H = 260, m = { t: 10, r: 12, b: 26, l: 40 }, svg = fresh("c-day", W, H);
     const x = d3.scaleLinear().domain([0, 23]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, d3.max(series.flatMap(s => s.v), d => d.v) || 1]).nice().range([H - m.b, m.t]);
     yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
     svg.append("g").selectAll("text").data([0, 3, 6, 9, 12, 15, 18, 21]).join("text").attr("x", x).attr("y", H - 8).attr("text-anchor", "middle").text(hourLbl);
-    series.forEach(s => svg.append("path").attr("d", d3.line().x(d => x(d.h)).y(d => y(d.v)).curve(d3.curveMonotoneX)(s.v)).attr("fill", "none").attr("stroke", s.c).attr("stroke-width", 2.5));
+    series.forEach(s => svg.append("path").attr("d", d3.line().defined(d => d.v != null).x(d => x(d.h)).y(d => y(d.v)).curve(d3.curveMonotoneX)(s.v)).attr("fill", "none").attr("stroke", s.c).attr("stroke-width", 2.5));
     const cross = svg.append("line").attr("y1", m.t).attr("y2", H - m.b).attr("stroke", C.muted).style("opacity", 0);
     const dots = svg.append("g").selectAll("circle").data(series).join("circle").attr("r", 5).attr("fill", s => s.c).attr("stroke", "#fff").attr("stroke-width", 2).style("opacity", 0);
     svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).attr("fill", "transparent")
       .on("mousemove", e => { const h = Math.max(0, Math.min(23, Math.round(x.invert(d3.pointer(e)[0]))));
-        cross.attr("x1", x(h)).attr("x2", x(h)).style("opacity", 1); dots.attr("cx", x(h)).attr("cy", s => y(s.v[h].v)).style("opacity", 1);
-        showTip(e, `<b>${hourLbl(h)}–${hourLbl((h + 1) % 24)}</b><br>` + series.map(s => `${s.n}: ${num(Math.round(s.v[h].v))} vehicles/hour`).join("<br>")); })
+        cross.attr("x1", x(h)).attr("x2", x(h)).style("opacity", 1); dots.attr("cx", x(h)).attr("cy", s => y(s.v[h].v || 0)).style("opacity", s => s.v[h].v == null ? 0 : 1);
+        showTip(e, `<b>${hourLbl(h)}–${hourLbl((h + 1) % 24)}</b><br>` + series.map(s => s.v[h].v == null ? `${s.n}: not recorded yet` : `${s.n}: ${num(Math.round(s.v[h].v))} vehicles/hour`).join("<br>")); })
       .on("mouseleave", () => { if (justTapped()) return; cross.style("opacity", 0); dots.style("opacity", 0); hideTip(); });
-    const peak = series[0] && series[0].v.reduce((a, b) => b.v > a.v ? b : a);
-    const px = peak ? Math.max(m.l + 50, Math.min(W - m.r - 50, x(peak.h))) : 0;
-    if (peak) svg.append("text").attr("class", "lbl halo").attr("x", px).attr("y", Math.max(10, y(peak.v) - 9)).attr("text-anchor", "middle").text(`Peak ${hourLbl(peak.h)}: ${num(Math.round(peak.v))}/hr`);
+    const peak = series.flatMap(s => s.v.map(d => ({ ...d, n: s.n }))).reduce((a, b) => !a || b.v > a.v ? b : a, null);
+    const px = peak ? Math.max(m.l + 75, Math.min(W - m.r - 75, x(peak.h))) : 0;
+    if (peak) svg.append("text").attr("class", "lbl halo").attr("x", px).attr("y", Math.max(10, y(peak.v) - 9)).attr("text-anchor", "middle").text(`${peak.n} peak ${hourLbl(peak.h)}: ${num(Math.round(peak.v))}/hr`);
   }
   /* daily totals */
   { const byDay = d3.rollups(cars, v => v.length, r => dateOf(r.time)).map(([k, v]) => ({ k, v })).sort((a, b) => d3.ascending(a.k, b.k));
@@ -106,20 +130,20 @@ function render({ cars, people, phases, incidents }) {
     yAxis(svg, y, m.l, W - m.r, y.ticks(4), num);
     const every = dayEvery(byDay.length);
     svg.append("g").selectAll("text").data(byDay.filter((d, i) => i % every === 0)).join("text").attr("x", d => x(d.k) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text(d => niceDate(d.k));
-    hover(svg.append("g").selectAll("path").data(byDay).join("path").attr("d", d => barPath(x(d.k), y(d.v), x.bandwidth(), y(0) - y(d.v))).attr("fill", d => dayType[d.k] === "we" ? C.sienna : C.teal),
-      d => `<b>${niceDate(d.k, "%a, %b %d")}</b><br>${num(d.v)} vehicles`);
+    hover(svg.append("g").selectAll("path").data(byDay).join("path").attr("d", d => barPath(x(d.k), y(d.v), x.bandwidth(), y(0) - y(d.v))).attr("fill", d => dayType[d.k] === "we" ? C.sienna : C.teal).attr("opacity", d => (dayHours.get(d.k) || 0) < 20 ? .45 : 1),
+      d => `<b>${niceDate(d.k, "%a, %b %d")}</b><br>${num(d.v)} vehicles in ${Math.round(dayHours.get(d.k) || 0)} hours recorded`);
   }
   /* heatmap */
-  { const grid = d3.range(7).map(() => Array(24).fill(0)), nd = Array(7).fill(0);
-    days.forEach(d => nd[dowOf(d)]++); cars.forEach(r => grid[dowOf(r.time)][hourOf(r.time)]++);
-    const cells = []; grid.forEach((row, d) => row.forEach((v, h) => cells.push({ d, h, v: nd[d] ? v / nd[d] : null })));
+  { const grid = d3.range(7).map(() => Array(24).fill(0)), hrs7 = hoursBy(cov, t => dowOf(t) * 24 + hourOf(t));
+    cars.forEach(r => grid[dowOf(r.time)][hourOf(r.time)]++);
+    const cells = []; grid.forEach((row, d) => row.forEach((v, h) => cells.push({ d, h, v: perHour(v, hrs7.get(d * 24 + h) || 0) })));
     /* phones: hours run down and days across, so all 168 cells fit without scrolling */
     const tall = phone(), W = chartW("c-heat", 1080, 900), x0 = tall ? 36 : 50, y0 = tall ? 22 : 0;
     const cw = tall ? (W - x0) / 7 : (W - x0 - 10) / 24, ch = tall ? 23 : 26, H = tall ? y0 + ch * 24 : ch * 7 + 26, svg = fresh("c-heat", W, H);
     const cx = c => x0 + (tall ? c.d : c.h) * cw, cy = c => y0 + (tall ? c.h : c.d) * ch;
     const col = d3.scaleSequential(d3.interpolateRgb("#eef7f5", C.ink)).domain([0, d3.max(cells, c => c.v) || 1]);
     hover(svg.append("g").selectAll("rect").data(cells).join("rect").attr("x", cx).attr("y", cy).attr("width", cw - 2).attr("height", ch - 2).attr("rx", 3)
-      .attr("fill", c => c.v == null ? "#f6f5f2" : col(c.v)), c => c.v == null ? `${DOW[c.d]}: not recorded yet` : `<b>${DOW[c.d]} ${hourLbl(c.h)}–${hourLbl((c.h + 1) % 24)}</b><br>${num(Math.round(c.v))} vehicles/hour on average`);
+      .attr("fill", c => c.v == null ? "#f6f5f2" : col(c.v)), c => c.v == null ? `${DOW[c.d]} ${hourLbl(c.h)}: not recorded yet` : `<b>${DOW[c.d]} ${hourLbl(c.h)}–${hourLbl((c.h + 1) % 24)}</b><br>${num(Math.round(c.v))} vehicles/hour on average`);
     const days7 = svg.append("g").selectAll("text").data(DOW).join("text").attr("class", "lbl").text(d => d);
     const hrs = svg.append("g").selectAll("text").data(d3.range(0, 24, tall || W > 600 ? 2 : 3)).join("text").text(hourLbl);
     if (tall) { days7.attr("x", (d, i) => x0 + i * cw + cw / 2).attr("y", 13).attr("text-anchor", "middle"); hrs.attr("x", x0 - 8).attr("y", h => y0 + h * ch + ch / 2 + 3).attr("text-anchor", "end"); }
@@ -128,14 +152,14 @@ function render({ cars, people, phases, incidents }) {
   /* approach + class */
   const tot = cars.length || 1;
   hbars("c-appr", d3.rollups(cars, v => v.length, r => r.came_from || "Unknown").map(([k, v]) => ({ k, v, note: `${num(v)} · ${pct(v / tot)}` })).sort((a, b) => b.v - a.v),
-    { tip: d => `<b>${d.k}</b><br>${num(d.v)} vehicles (${pct(d.v / tot)})<br>${num(Math.round(d.v / nDays))} per day` });
+    { tip: d => `<b>${d.k}</b><br>${num(d.v)} vehicles (${pct(d.v / tot)})<br>about ${num(Math.round(perDay * d.v / tot))} on a typical day` });
   hbars("c-class", d3.rollups(cars, v => v.length, r => r.vehicle_type || "unknown").map(([k, v]) => ({ k: k[0].toUpperCase() + k.slice(1), v, note: `${num(v)} · ${pct1(v / tot)}` })).sort((a, b) => b.v - a.v),
     { tip: d => `<b>${d.k}</b><br>${num(d.v)} (${pct1(d.v / tot)})` });
 
   /* pedestrians by hour */
   { const ph = Array(24).fill(0); people.forEach(r => ph[hourOf(r.time)]++);
-    const pd = [...new Set(people.map(r => dateOf(r.time)))].length || 1;
-    const data = ph.map((v, h) => ({ h, v: v / pd }));
+    const hrs = people.length ? hoursBy(recorded(cars, d3.min(people, r => clock(r.time))), hourOf) : new Map();   // people were counted from a later date
+    const data = ph.map((v, h) => ({ h, v: perHour(v, hrs.get(h) || 0) || 0 }));
     legend("lg-ped", [[C.teal, "People per hour"]]);
     const W = chartW("c-ped", 540), H = 240, m = { t: 10, r: 8, b: 26, l: 36 }, svg = fresh("c-ped", W, H);
     const x = d3.scaleBand().domain(d3.range(24)).range([m.l, W - m.r]).padding(.18), y = d3.scaleLinear().domain([0, d3.max(data, d => d.v) || 1]).nice().range([H - m.b, m.t]);
